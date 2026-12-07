@@ -73,6 +73,10 @@ section h2 .n{width:22px;height:22px;border-radius:50%;background:var(--ac);colo
   <h2><span class="n">1</span> ¿Qué quieres?</h2>
   <div class="tabs" id="tabs"></div>
   <div class="grid" id="items"></div>
+  <div class="otro oculto" id="otroNom">
+    <input id="nomTxt" maxlength="17" autocapitalize="characters" placeholder="Escribe el nombre (hasta 8 letras)">
+    <button class="btn2" id="nomOk">Usar</button>
+  </div>
   <div class="otro oculto" id="otroNum">
     <input id="numTxt" inputmode="numeric" maxlength="4" placeholder="Otro número (2 a 4 cifras)">
     <button class="btn2" id="numOk">Usar</button>
@@ -124,6 +128,7 @@ const path = require("path");
 
 // ---------- Letras y números: fuente de 5x7 puntos ----------
 const GLIFOS = {
+  " ": "00000,00000,00000,00000,00000,00000,00000",
   A: "01110,10001,10001,11111,10001,10001,10001",
   B: "11110,10001,10001,11110,10001,10001,11110",
   C: "01110,10001,10000,10000,10000,10001,01110",
@@ -504,6 +509,15 @@ function detectarPiezas(descripcion, tamanoMm, estilo = null) {
     piezas.push({ nombre: `numero_${valor}`, tris });
   }
 
+  const nom = t.match(/\b(?:nombre|palabra)\s+(?:de\s+|es\s+)?([a-z]+(?: [a-z]+)?)$/);
+  if (nom && nom[1].replace(/ /g, "").length <= 8 && !piezas.length) {
+    const texto = nom[1].toUpperCase();
+    piezas.push({
+      nombre: `nombre_${texto.replace(/ /g, "_")}`,
+      tris: aplicarEstilo(estilo, () => glifoVarios(texto, tamanoMm, false), () => glifoVarios(texto, tamanoMm, true)),
+    });
+  }
+
   const sim = t.match(/\b(?:signo|simbolo)\s+(mas|menos|igual|por|multiplicar|multiplicacion|entre|dividir|division)\b/);
   if (sim) {
     const alias = { multiplicar: "por", multiplicacion: "por", dividir: "entre", division: "entre" };
@@ -620,6 +634,7 @@ const FRACCIONES = [
 const CATEGORIAS = [
   { id: "letras", boton: "🔤 Letras", titulo: "Letras (A–Z)", items: LETRAS, columnas: 6 },
   { id: "numeros", boton: "🔢 Números", titulo: "Números (0–9)", items: NUMEROS, columnas: 5 },
+  { id: "nombres", boton: "✍️ Nombres", titulo: "Nombres", items: [], columnas: 1 },
   { id: "figuras", boton: "🔷 Figuras planas", titulo: "Figuras planas", items: FIGURAS, columnas: 2 },
   { id: "simbolos", boton: "➕ Signos de matemática", titulo: "Signos de matemática", items: SIMBOLOS, columnas: 2 },
   { id: "fracciones", boton: "🍕 Fracciones", titulo: "Fracciones", items: FRACCIONES, columnas: 2 },
@@ -718,10 +733,19 @@ function mostrar(tris, hex) {
   g.computeVertexNormals();
   g.computeBoundingBox();
   const c = new THREE.Vector3(); g.boundingBox.getCenter(c);
+  // Colores por altura: la base queda un poco más oscura y lo que sobresale más claro (así se distingue).
+  const zmax = g.boundingBox.max.z, base = 2.01;
+  const col = new Float32Array(tris.length * 9);
+  for (let i = 0; i < pos.length; i += 3) {
+    const z = pos[i + 2];
+    const f = z <= base ? 0.7 : 0.7 + 0.3 * Math.min(1, (z - base) / Math.max(zmax - base, 0.5));
+    col[i] = col[i + 1] = col[i + 2] = f;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   g.translate(-c.x, -c.y, -c.z);
   const tam = new THREE.Vector3(); g.boundingBox.getSize(tam);
   const mayor = Math.max(tam.x, tam.y, tam.z) || 1;
-  const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide, vertexColors: true });
   malla = new THREE.Mesh(g, mat);
   malla.rotation.x = -Math.PI / 2; // el modelo está "de pie" en Z
   const s = 60 / mayor; malla.scale.set(s, s, s);
@@ -781,6 +805,7 @@ function dibujarItems() {
     g.appendChild(b);
   });
   $("otroNum").classList.toggle("oculto", E.cat !== "numeros");
+  $("otroNom").classList.toggle("oculto", E.cat !== "nombres");
 }
 function elegir(item) {
   E.item = item; E.estilo = null; E.pidiendoEstilo = G.admiteEstilos(item.descripcion);
@@ -793,6 +818,13 @@ $("numOk").onclick = () => {
   if (!/^\d{2,4}$/.test(v)) { alert("Escribe un número de 2 a 4 cifras, por ejemplo 77."); return; }
   elegir({ nombre: "Número " + v, descripcion: "numero " + v });
   $("numTxt").value = "";
+};
+
+$("nomOk").onclick = () => {
+  const v = $("nomTxt").value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (!/^[a-z]+( [a-z]+)?$/.test(v) || v.replace(/ /g, "").length > 8) { alert("Escribe un nombre de hasta 8 letras, sin números ni símbolos."); return; }
+  elegir({ nombre: "Nombre " + v.toUpperCase(), descripcion: "nombre " + v });
+  $("nomTxt").value = "";
 };
 
 function dibujarResto() {
