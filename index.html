@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Materiales didácticos 3D</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:var(--tg-theme-bg-color,#ffffff);
+  --bg2:var(--tg-theme-secondary-bg-color,#f1f4f9);
+  --tx:var(--tg-theme-text-color,#1b1f27);
+  --hint:var(--tg-theme-hint-color,#6b7280);
+  --ac:var(--tg-theme-button-color,#2f7df6);
+  --act:var(--tg-theme-button-text-color,#ffffff);
+  --br:rgba(127,127,127,.25);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg2);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:84px}
+header{padding:14px 16px 6px}
+header h1{margin:0;font-size:19px}
+header p{margin:2px 0 0;color:var(--hint);font-size:13px}
+#visor{position:sticky;top:0;z-index:5;height:34vh;min-height:210px;margin:8px 12px;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#eaf1ff,#f8fbff);border:1px solid var(--br)}
+#visor canvas{width:100%;height:100%;display:block;touch-action:none}
+#vacio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#5b6677;font-size:14px;pointer-events:none}
+#tip{position:absolute;right:10px;bottom:8px;font-size:11px;color:#5b6677;background:rgba(255,255,255,.75);padding:2px 8px;border-radius:10px;pointer-events:none}
+section{background:var(--bg);margin:10px 12px;border-radius:16px;padding:14px;border:1px solid var(--br)}
+section h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+section h2 .n{width:22px;height:22px;border-radius:50%;background:var(--ac);color:var(--act);font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+.tab,.chip{border:1px solid var(--br);background:var(--bg2);color:var(--tx);border-radius:999px;padding:8px 14px;font-size:14px;white-space:nowrap;cursor:pointer}
+.tab.on,.chip.on{background:var(--ac);color:var(--act);border-color:var(--ac)}
+.grid{display:grid;gap:8px}
+.card{border:1px solid var(--br);background:var(--bg2);color:var(--tx);border-radius:12px;padding:10px 4px;font-size:15px;text-align:center;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:center}
+.card.on{outline:3px solid var(--ac);background:var(--bg)}
+.card.big{font-size:22px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.est{display:grid;gap:8px}
+.est .card{justify-content:flex-start;text-align:left;padding:10px 12px;flex-direction:column;align-items:flex-start}
+.est small{color:var(--hint);font-size:12px}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sw button{border:3px solid transparent;border-radius:14px;height:54px;cursor:pointer;font-size:11px;font-weight:600;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;color:#222;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw button.on{border-color:var(--tx)}
+.nota{margin:10px 0 0;color:var(--hint);font-size:13px}
+.nota b{color:var(--tx)}
+.otro{display:flex;gap:8px;margin-top:10px}
+.otro input{flex:1;min-width:0;border:1px solid var(--br);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg2);color:var(--tx)}
+.btn2{border:0;background:var(--ac);color:var(--act);border-radius:12px;padding:10px 16px;font-size:15px;cursor:pointer}
+.step{display:flex;align-items:center;gap:14px;justify-content:center}
+.step button{width:48px;height:48px;border-radius:50%;border:1px solid var(--br);background:var(--bg2);color:var(--tx);font-size:24px;cursor:pointer}
+.step output{min-width:60px;text-align:center;font-size:26px;font-weight:700}
+#pie{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--br);z-index:10}
+#pedir{width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:700;background:var(--ac);color:var(--act);cursor:pointer}
+#pedir:disabled{opacity:.45}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 Materiales didácticos 3D</h1>
+  <p>Arma tu pieza y míralo girar antes de pedirlo.</p>
+</header>
+
+<div id="visor" style="position:sticky">
+  <canvas id="lienzo"></canvas>
+  <div id="vacio">👆 Elige una letra, número o figura<br>y aquí aparecerá en 3D</div>
+  <div id="tip">↻ gíralo con el dedo</div>
+</div>
+
+<section>
+  <h2><span class="n">1</span> ¿Qué quieres?</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="items"></div>
+  <div class="otro oculto" id="otroNum">
+    <input id="numTxt" inputmode="numeric" maxlength="4" placeholder="Otro número (2 a 4 cifras)">
+    <button class="btn2" id="numOk">Usar</button>
+  </div>
+</section>
+
+<section id="secEstilo" class="oculto">
+  <h2><span class="n">2</span> Estilo</h2>
+  <div class="est" id="estilos"></div>
+</section>
+
+<section id="secTam" class="oculto">
+  <h2><span class="n">3</span> Tamaño (alto)</h2>
+  <div class="chips" id="tams"></div>
+</section>
+
+<section id="secCol" class="oculto">
+  <h2><span class="n">4</span> Color</h2>
+  <div class="sw" id="cols"></div>
+</section>
+
+<section id="secFil" class="oculto">
+  <h2><span class="n">5</span> Material (filamento)</h2>
+  <div class="chips" id="fils"></div>
+  <p class="nota" id="filInfo"></p>
+  <p class="nota"><b>🤝 ¿No sabes cuál?</b> ¿Para qué lo vas a usar?</p>
+  <div class="chips" id="usos"></div>
+  <p class="nota" id="usoPorque"></p>
+</section>
+
+<section id="secCant" class="oculto">
+  <h2><span class="n">6</span> Cantidad</h2>
+  <div class="chips" id="cants"></div>
+  <div class="step" style="margin-top:12px">
+    <button id="menos">−</button><output id="cantVal">1</output><button id="mas">+</button>
+  </div>
+  <p class="nota" style="text-align:center">Hasta 25 piezas</p>
+</section>
+
+<div id="pie"><button id="pedir" disabled>Elige algo para empezar</button></div>
+
+<script>
+var G=(function(){var module={exports:{}};var __dirname="";var require=function(n){return n==="fs"?{}:{join:function(){return ""}}};
+// Generador GRATIS y sin internet de modelos 3D (formato STL) para
+// letras, números y figuras geométricas. Todas las medidas están en mm.
+
+const fs = require("fs");
+const path = require("path");
+
+// ---------- Letras y números: fuente de 5x7 puntos ----------
+const GLIFOS = {
+  A: "01110,10001,10001,11111,10001,10001,10001",
+  B: "11110,10001,10001,11110,10001,10001,11110",
+  C: "01110,10001,10000,10000,10000,10001,01110",
+  D: "11110,10001,10001,10001,10001,10001,11110",
+  E: "11111,10000,10000,11110,10000,10000,11111",
+  F: "11111,10000,10000,11110,10000,10000,10000",
+  G: "01110,10001,10000,10111,10001,10001,01111",
+  H: "10001,10001,10001,11111,10001,10001,10001",
+  I: "01110,00100,00100,00100,00100,00100,01110",
+  J: "00111,00010,00010,00010,00010,10010,01100",
+  K: "10001,10010,10100,11000,10100,10010,10001",
+  L: "10000,10000,10000,10000,10000,10000,11111",
+  M: "10001,11011,10101,10101,10001,10001,10001",
+  N: "10001,11001,10101,10011,10001,10001,10001",
+  O: "01110,10001,10001,10001,10001,10001,01110",
+  P: "11110,10001,10001,11110,10000,10000,10000",
+  Q: "01110,10001,10001,10001,10101,10010,01101",
+  R: "11110,10001,10001,11110,10100,10010,10001",
+  S: "01111,10000,10000,01110,00001,00001,11110",
+  T: "11111,00100,00100,00100,00100,00100,00100",
+  U: "10001,10001,10001,10001,10001,10001,01110",
+  V: "10001,10001,10001,10001,10001,01010,00100",
+  W: "10001,10001,10001,10101,10101,11011,10001",
+  X: "10001,10001,01010,00100,01010,10001,10001",
+  Y: "10001,10001,01010,00100,00100,00100,00100",
+  Z: "11111,00001,00010,00100,01000,10000,11111",
+  0: "01110,10001,10011,10101,11001,10001,01110",
+  1: "00100,01100,00100,00100,00100,00100,01110",
+  2: "01110,10001,00001,00010,00100,01000,11111",
+  3: "11110,00001,00001,01110,00001,00001,11110",
+  4: "00010,00110,01010,10010,11111,00010,00010",
+  5: "11111,10000,11110,00001,00001,10001,01110",
+  6: "00110,01000,10000,11110,10001,10001,01110",
+  7: "11111,00001,00010,00100,01000,01000,01000",
+  8: "01110,10001,10001,01110,10001,10001,01110",
+  9: "01110,10001,10001,01111,00001,00010,01100",
+};
+
+const NUMEROS_EN_PALABRAS = {
+  cero: 0, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9,
+};
+
+// ---------- Geometría básica (triángulos) ----------
+function caja(x0, y0, z0, x1, y1, z1) {
+  const v = [
+    [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+    [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
+  ];
+  const caras = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
+  const tris = [];
+  for (const [a, b, c, d] of caras) {
+    tris.push([v[a], v[b], v[c]], [v[a], v[c], v[d]]);
+  }
+  return tris;
+}
+
+// Prisma a partir de un polígono convexo (puntos en sentido antihorario).
+function prisma(puntos, z0, z1) {
+  const n = puntos.length;
+  const tris = [];
+  for (let i = 1; i < n - 1; i++) {
+    tris.push([[...puntos[0], z1], [...puntos[i], z1], [...puntos[i + 1], z1]]);
+    tris.push([[...puntos[0], z0], [...puntos[i + 1], z0], [...puntos[i], z0]]);
+  }
+  for (let i = 0; i < n; i++) {
+    const a = puntos[i];
+    const b = puntos[(i + 1) % n];
+    tris.push([[...a, z0], [...b, z0], [...b, z1]], [[...a, z0], [...b, z1], [...a, z1]]);
+  }
+  return tris;
+}
+
+function poligonoRegular(lados, radio, cx = 0, cy = 0, giro = 0) {
+  const pts = [];
+  for (let i = 0; i < lados; i++) {
+    const ang = giro + (2 * Math.PI * i) / lados;
+    pts.push([cx + radio * Math.cos(ang), cy + radio * Math.sin(ang)]);
+  }
+  return pts;
+}
+
+// ---------- Formas didácticas ----------
+function glifo(caracter, tamanoMm) {
+  const filas = GLIFOS[caracter].split(",");
+  const punto = tamanoMm / 7; // 7 filas de alto
+  const margen = punto * 0.6;
+  const ancho = 5 * punto + 2 * margen;
+  const alto = 7 * punto + 2 * margen;
+  const grosorBase = 2;
+  const altoLetra = 4;
+
+  // Placa base: mantiene todo unido y estable al imprimir.
+  const tris = caja(0, 0, 0, ancho, alto, grosorBase);
+  filas.forEach((fila, r) => {
+    [...fila].forEach((celda, c) => {
+      if (celda !== "1") return;
+      const x = margen + c * punto;
+      const y = margen + (6 - r) * punto;
+      tris.push(...caja(x, y, grosorBase, x + punto, y + punto, grosorBase + altoLetra));
+    });
+  });
+  return tris;
+}
+
+// Prisma de un polígono "con forma de estrella" (visible desde un punto central):
+// sirve para estrellas y corazones, que no son convexos.
+function prismaDesdeCentro(puntos, cx, cy, z0, z1) {
+  const n = puntos.length;
+  const tris = [];
+  for (let i = 0; i < n; i++) {
+    const a = puntos[i];
+    const b = puntos[(i + 1) % n];
+    tris.push([[cx, cy, z1], [...a, z1], [...b, z1]]);
+    tris.push([[cx, cy, z0], [...b, z0], [...a, z0]]);
+    tris.push([[...a, z0], [...b, z0], [...b, z1]], [[...a, z0], [...b, z1], [...a, z1]]);
+  }
+  return tris;
+}
+
+function estrella(t) {
+  const R = t / 2;
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? R : R * 0.45;
+    const ang = Math.PI / 2 + (Math.PI * i) / 5;
+    pts.push([R + r * Math.cos(ang), R + r * Math.sin(ang) - R * 0.05]);
+  }
+  return prismaDesdeCentro(pts, R, R, 0, 10);
+}
+
+function corazon(t) {
+  const pts = [];
+  const N = 72;
+  for (let i = 0; i < N; i++) {
+    const a = (2 * Math.PI * i) / N;
+    const x = 16 * Math.pow(Math.sin(a), 3);
+    const y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+    pts.push([x, y]);
+  }
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const esc = t / (maxX - minX);
+  const ajustados = pts.map(([x, y]) => [(x - minX) * esc, (y - minY) * esc]);
+  return prismaDesdeCentro(ajustados, (t / 2), (maxY - minY) * esc * 0.45, 0, 10);
+}
+
+function elipse(rx, ry, cx, cy, n = 64) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (2 * Math.PI * i) / n;
+    pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+  }
+  return pts;
+}
+
+const FIGURAS = {
+  circulo: (t) => prisma(poligonoRegular(64, t / 2, t / 2, t / 2), 0, 10),
+  cuadrado: (t) => caja(0, 0, 0, t, t, 10),
+  rectangulo: (t) => caja(0, 0, 0, t * 1.6, t, 10),
+  triangulo: (t) => prisma(poligonoRegular(3, t / 2, t / 2, t / 2, Math.PI / 2), 0, 10),
+  ovalo: (t) => prisma(elipse(t * 0.7, t * 0.45, t * 0.7, t * 0.45), 0, 10),
+  rombo: (t) => prisma([[t / 2, 0], [t * 0.85, t / 2], [t / 2, t], [t * 0.15, t / 2]], 0, 10),
+  pentagono: (t) => prisma(poligonoRegular(5, t / 2, t / 2, t / 2, Math.PI / 2), 0, 10),
+  hexagono: (t) => prisma(poligonoRegular(6, t / 2, t / 2, t / 2, 0), 0, 10),
+  estrella,
+  corazon,
+  semicirculo: (t) => {
+    const pts = [];
+    for (let i = 0; i <= 32; i++) {
+      const a = (Math.PI * i) / 32;
+      pts.push([t / 2 + (t / 2) * Math.cos(a), (t / 2) * Math.sin(a)]);
+    }
+    return prisma(pts, 0, 10);
+  },
+  cubo: (t) => caja(0, 0, 0, t, t, t),
+  cilindro: (t) => prisma(poligonoRegular(64, t / 2, t / 2, t / 2), 0, t),
+};
+
+// ---------- Símbolos matemáticos (placa base + signo en relieve) ----------
+function rectanguloGirado(cx, cy, largo, ancho, ang) {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  return [[-largo / 2, -ancho / 2], [largo / 2, -ancho / 2], [largo / 2, ancho / 2], [-largo / 2, ancho / 2]].map(
+    ([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]
+  );
+}
+
+const SIMBOLOS = {
+  mas: (t, z0, z1) => [
+    ...caja(t * 0.18, t * 0.43, z0, t * 0.82, t * 0.57, z1),
+    ...caja(t * 0.43, t * 0.18, z0, t * 0.57, t * 0.82, z1),
+  ],
+  menos: (t, z0, z1) => caja(t * 0.18, t * 0.43, z0, t * 0.82, t * 0.57, z1),
+  igual: (t, z0, z1) => [
+    ...caja(t * 0.18, t * 0.30, z0, t * 0.82, t * 0.42, z1),
+    ...caja(t * 0.18, t * 0.58, z0, t * 0.82, t * 0.70, z1),
+  ],
+  por: (t, z0, z1) => [
+    ...prisma(rectanguloGirado(t / 2, t / 2, t * 0.7, t * 0.13, Math.PI / 4), z0, z1),
+    ...prisma(rectanguloGirado(t / 2, t / 2, t * 0.7, t * 0.13, -Math.PI / 4), z0, z1),
+  ],
+  entre: (t, z0, z1) => [
+    ...caja(t * 0.18, t * 0.44, z0, t * 0.82, t * 0.56, z1),
+    ...prisma(poligonoRegular(24, t * 0.08, t / 2, t * 0.74), z0, z1),
+    ...prisma(poligonoRegular(24, t * 0.08, t / 2, t * 0.26), z0, z1),
+  ],
+};
+
+function simbolo(nombre, t) {
+  const placa = 2;
+  return [...caja(0, 0, 0, t, t, placa), ...SIMBOLOS[nombre](t, placa, placa + 4)];
+}
+
+// ---------- Fracciones: un círculo dividido en partes iguales ----------
+const PARTES = { mitades: 2, tercios: 3, cuartos: 4, quintos: 5 };
+
+function fraccion(nombre, t) {
+  const n = PARTES[nombre];
+  const hueco = 3; // mm de separación entre partes para verlas bien
+  const R = t / 2;
+  const c = R + hueco;
+  const tris = [];
+  for (let i = 0; i < n; i++) {
+    const a0 = (2 * Math.PI * i) / n;
+    const a1 = (2 * Math.PI * (i + 1)) / n;
+    const mid = (a0 + a1) / 2;
+    const ox = c + hueco * Math.cos(mid);
+    const oy = c + hueco * Math.sin(mid);
+    const pts = [[ox, oy]];
+    const pasos = Math.max(8, Math.round(48 / n));
+    for (let k = 0; k <= pasos; k++) {
+      const a = a0 + ((a1 - a0) * k) / pasos;
+      pts.push([ox + R * Math.cos(a), oy + R * Math.sin(a)]);
+    }
+    tris.push(...prisma(pts, 0, 8));
+  }
+  return tris;
+}
+
+// ---------- Escritura del STL ----------
+// ---------- Estilos: relieve / suelta / llavero ----------
+// Letra o número suelto (sin placa): cada cuadrito crece un poco para que todo quede unido.
+function glifoSuelto(caracter, tamanoMm) {
+  const filas = GLIFOS[caracter].split(",");
+  const punto = tamanoMm / 7;
+  const crecer = punto * 0.12;
+  const alto = 8;
+  const tris = [];
+  filas.forEach((fila, r) => {
+    [...fila].forEach((celda, c) => {
+      if (celda !== "1") return;
+      const x = c * punto + crecer;
+      const y = (6 - r) * punto + crecer;
+      tris.push(...caja(x - crecer, y - crecer, 0, x + punto + crecer, y + punto + crecer, alto));
+    });
+  });
+  return tris;
+}
+
+// Número de varias cifras (ej. 77): todas las cifras juntas, en una sola pieza.
+function glifoVarios(cifras, tamanoMm, suelta) {
+  const punto = tamanoMm / 7;
+  const margen = punto * 0.6;
+  const separacion = suelta ? punto * 1.2 : punto * 1; // espacio entre cifras
+  const crecer = suelta ? punto * 0.12 : 0;
+  const ancho = cifras.length * 5 * punto + (cifras.length - 1) * separacion + 2 * margen;
+  const alto = 7 * punto + 2 * margen;
+  const base = suelta ? 0 : 2;
+  const grosor = suelta ? 8 : 4;
+  const tris = suelta ? [] : caja(0, 0, 0, ancho, alto, 2);
+  const x0 = suelta ? crecer : margen;
+  const y0 = suelta ? crecer : margen;
+  [...cifras].forEach((cifra, i) => {
+    GLIFOS[cifra].split(",").forEach((fila, r) => {
+      [...fila].forEach((celda, c) => {
+        if (celda !== "1") return;
+        const x = x0 + i * (5 * punto + separacion) + c * punto;
+        const y = y0 + (6 - r) * punto;
+        tris.push(...caja(x - crecer, y - crecer, base, x + punto + crecer, y + punto + crecer, base + grosor));
+      });
+    });
+  });
+  return tris;
+}
+
+function limites(tris) {
+  const todos = tris.flat();
+  const xs = todos.map((p) => p[0]), ys = todos.map((p) => p[1]), zs = todos.map((p) => p[2]);
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+}
+
+// Figura plana en relieve sobre una placa.
+function sobrePlaca(tris) {
+  const b = limites(tris);
+  const margen = 3;
+  const w = b.maxX - b.minX + 2 * margen;
+  const h = b.maxY - b.minY + 2 * margen;
+  const alto = Math.max(b.maxZ - b.minZ, 1);
+  const elevada = tris.map((t) =>
+    t.map((p) => [p[0] - b.minX + margen, p[1] - b.minY + margen, 2 + ((p[2] - b.minZ) / alto) * 4])
+  );
+  return [...caja(0, 0, 0, w, h, 2), ...elevada];
+}
+
+// Aro (anillo con hueco) para colgar, pegado al borde superior de la pieza.
+function anillo(cx, cy, rExt, rInt, z0, z1, n = 32) {
+  const tris = [];
+  for (let i = 0; i < n; i++) {
+    const a0 = (2 * Math.PI * i) / n, a1 = (2 * Math.PI * (i + 1)) / n;
+    const oa = [cx + rExt * Math.cos(a0), cy + rExt * Math.sin(a0)];
+    const ob = [cx + rExt * Math.cos(a1), cy + rExt * Math.sin(a1)];
+    const ia = [cx + rInt * Math.cos(a0), cy + rInt * Math.sin(a0)];
+    const ib = [cx + rInt * Math.cos(a1), cy + rInt * Math.sin(a1)];
+    tris.push([[...oa, z1], [...ob, z1], [...ib, z1]], [[...oa, z1], [...ib, z1], [...ia, z1]]); // arriba
+    tris.push([[...oa, z0], [...ib, z0], [...ob, z0]], [[...oa, z0], [...ia, z0], [...ib, z0]]); // abajo
+    tris.push([[...oa, z0], [...ob, z0], [...ob, z1]], [[...oa, z0], [...ob, z1], [...oa, z1]]); // pared exterior
+    tris.push([[...ia, z0], [...ib, z1], [...ib, z0]], [[...ia, z0], [...ia, z1], [...ib, z1]]); // pared interior
+  }
+  return tris;
+}
+
+function conLlavero(tris) {
+  const b = limites(tris);
+  const rExt = Math.max(4.5, Math.min(b.maxX - b.minX, b.maxY - b.minY) * 0.12);
+  const rInt = rExt * 0.45;
+  const cx = (b.minX + b.maxX) / 2;
+  const cy = b.maxY + rExt - 1.5; // se solapa 1.5 mm con la placa para quedar unido
+  return [...tris, ...anillo(cx, cy, rExt, rInt, 0, 2)];
+}
+
+// Aplica el estilo a una pieza "con placa" (letras, números, signos).
+function aplicarEstilo(estilo, relieve, suelta) {
+  if (estilo === "suelta") return suelta();
+  if (estilo === "llavero") return conLlavero(relieve());
+  return relieve();
+}
+
+const NO_PLANAS = new Set(["cubo", "cilindro"]);
+
+function aSTL(nombre, tris) {
+  const lineas = [`solid ${nombre}`];
+  for (const [a, b, c] of tris) {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const largo = Math.hypot(...n) || 1;
+    n = n.map((k) => k / largo);
+    lineas.push(`  facet normal ${n.join(" ")}`, "    outer loop");
+    for (const p of [a, b, c]) lineas.push(`      vertex ${p.map((k) => k.toFixed(4)).join(" ")}`);
+    lineas.push("    endloop", "  endfacet");
+  }
+  lineas.push(`endsolid ${nombre}`);
+  return lineas.join("\n");
+}
+
+// ---------- Detección de lo que pide la persona ----------
+function normalizar(texto) {
+  return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function detectarPiezas(descripcion, tamanoMm, estilo = null) {
+  const t = normalizar(descripcion);
+  const piezas = [];
+
+  const letra = t.match(/\bletra\s+(?:la\s+)?([a-z])\b/);
+  if (letra) {
+    const c = letra[1].toUpperCase();
+    piezas.push({ nombre: `letra_${c}`, tris: aplicarEstilo(estilo, () => glifo(c, tamanoMm), () => glifoSuelto(c, tamanoMm)) });
+  }
+
+  const num = t.match(/\bnumero\s+(?:el\s+)?(\d{1,4}|cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/);
+  if (num) {
+    const valor = /\d/.test(num[1]) ? num[1] : String(NUMEROS_EN_PALABRAS[num[1]]);
+    const tris =
+      valor.length === 1
+        ? aplicarEstilo(estilo, () => glifo(valor, tamanoMm), () => glifoSuelto(valor, tamanoMm))
+        : aplicarEstilo(estilo, () => glifoVarios(valor, tamanoMm, false), () => glifoVarios(valor, tamanoMm, true));
+    piezas.push({ nombre: `numero_${valor}`, tris });
+  }
+
+  const sim = t.match(/\b(?:signo|simbolo)\s+(mas|menos|igual|por|multiplicar|multiplicacion|entre|dividir|division)\b/);
+  if (sim) {
+    const alias = { multiplicar: "por", multiplicacion: "por", dividir: "entre", division: "entre" };
+    const nombre = alias[sim[1]] || sim[1];
+    piezas.push({
+      nombre: `signo_${nombre}`,
+      tris: aplicarEstilo(estilo, () => simbolo(nombre, tamanoMm), () => SIMBOLOS[nombre](tamanoMm, 0, 6)),
+    });
+  }
+
+  const fra = t.match(/\bfracci(?:on|ones)?\s+(mitades|tercios|cuartos|quintos)\b/);
+  if (fra) piezas.push({ nombre: `fraccion_${fra[1]}`, tris: fraccion(fra[1], tamanoMm) });
+
+  for (const clave of Object.keys(FIGURAS)) {
+    if (new RegExp(`\\b${clave}s?\\b`).test(t)) {
+      const base = () => FIGURAS[clave](tamanoMm);
+      let tris;
+      if (NO_PLANAS.has(clave) || !estilo || estilo === "suelta") tris = base();
+      else if (estilo === "llavero") tris = conLlavero(sobrePlaca(base()));
+      else tris = sobrePlaca(base());
+      piezas.push({ nombre: clave, tris });
+    }
+  }
+
+  // Petición general de "figuras geométricas": las 4 básicas.
+  if (!piezas.length && /figuras? geometricas?|formas? geometricas?/.test(t)) {
+    for (const clave of ["circulo", "cuadrado", "triangulo", "rectangulo"]) {
+      piezas.push({ nombre: clave, tris: FIGURAS[clave](tamanoMm) });
+    }
+  }
+  return piezas;
+}
+
+/**
+ * Intenta generar los STL. Devuelve null si la solicitud no es una
+ * letra, número o figura geométrica (ej. un dinosaurio).
+ */
+// ¿Esta petición permite elegir estilo? (una sola letra, número, signo o figura plana)
+function admiteEstilos(descripcion) {
+  const piezas = detectarPiezas(descripcion, 50, "relieve");
+  return piezas.length === 1 && !NO_PLANAS.has(piezas[0].nombre) && !piezas[0].nombre.startsWith("fraccion_");
+}
+
+function generar(descripcion, tamanoCm = 5, carpetaSalida = path.join(__dirname, "..", "salida"), estilo = null) {
+  const cm = Math.min(Math.max(Number(tamanoCm) || 5, 2), 15);
+  const piezas = detectarPiezas(descripcion, cm * 10, estilo);
+  if (!piezas.length) return null;
+
+  fs.mkdirSync(carpetaSalida, { recursive: true });
+  const marca = Date.now();
+  const archivos = piezas.map((p) => {
+    const ruta = path.join(carpetaSalida, `${p.nombre}_${marca}.stl`);
+    fs.writeFileSync(ruta, aSTL(p.nombre, p.tris));
+    return { nombre: p.nombre, ruta, triangulos: p.tris.length };
+  });
+  return { archivos };
+}
+
+module.exports = { generar, detectarPiezas, admiteEstilos, aSTL };
+
+return module.exports;})();
+var K=(function(){var module={exports:{}};var __dirname="";var require=function(n){return n==="fs"?{}:{join:function(){return ""}}};
+// Catálogo de lo que el bot puede imprimir y opciones del pedido.
+// Pensado para 1.º, 2.º y 3.º de básica.
+
+const LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((l) => ({
+  id: l,
+  boton: l,
+  nombre: `Letra ${l}`,
+  descripcion: `letra ${l}`,
+}));
+
+const NUMEROS = "0123456789".split("").map((n) => ({
+  id: n,
+  boton: n,
+  nombre: `Número ${n}`,
+  descripcion: `numero ${n}`,
+}));
+
+const FIGURAS = [
+  { id: "circulo", boton: "⚪ Círculo", nombre: "Círculo", descripcion: "circulo" },
+  { id: "cuadrado", boton: "🟦 Cuadrado", nombre: "Cuadrado", descripcion: "cuadrado" },
+  { id: "rectangulo", boton: "▭ Rectángulo", nombre: "Rectángulo", descripcion: "rectangulo" },
+  { id: "triangulo", boton: "🔺 Triángulo", nombre: "Triángulo", descripcion: "triangulo" },
+  { id: "ovalo", boton: "🥚 Óvalo", nombre: "Óvalo", descripcion: "ovalo" },
+  { id: "rombo", boton: "🔶 Rombo", nombre: "Rombo", descripcion: "rombo" },
+  { id: "pentagono", boton: "⬟ Pentágono", nombre: "Pentágono", descripcion: "pentagono" },
+  { id: "hexagono", boton: "⬢ Hexágono", nombre: "Hexágono", descripcion: "hexagono" },
+  { id: "estrella", boton: "⭐ Estrella", nombre: "Estrella", descripcion: "estrella" },
+  { id: "corazon", boton: "❤️ Corazón", nombre: "Corazón", descripcion: "corazon" },
+  { id: "semicirculo", boton: "🌗 Semicírculo", nombre: "Semicírculo", descripcion: "semicirculo" },
+];
+
+const CUERPOS = [
+  { id: "cubo", boton: "🧊 Cubo", nombre: "Cubo", descripcion: "cubo" },
+  { id: "cilindro", boton: "🥫 Cilindro", nombre: "Cilindro", descripcion: "cilindro" },
+];
+
+const SIMBOLOS = [
+  { id: "mas", boton: "➕ Más", nombre: "Signo más (+)", descripcion: "signo mas" },
+  { id: "menos", boton: "➖ Menos", nombre: "Signo menos (−)", descripcion: "signo menos" },
+  { id: "por", boton: "✖️ Por", nombre: "Signo por (×)", descripcion: "signo por" },
+  { id: "entre", boton: "➗ Entre", nombre: "Signo entre (÷)", descripcion: "signo entre" },
+  { id: "igual", boton: "🟰 Igual", nombre: "Signo igual (=)", descripcion: "signo igual" },
+];
+
+const FRACCIONES = [
+  { id: "mitades", boton: "🍕 Mitades (1/2)", nombre: "Círculo en mitades", descripcion: "fraccion mitades" },
+  { id: "tercios", boton: "🍕 Tercios (1/3)", nombre: "Círculo en tercios", descripcion: "fraccion tercios" },
+  { id: "cuartos", boton: "🍕 Cuartos (1/4)", nombre: "Círculo en cuartos", descripcion: "fraccion cuartos" },
+  { id: "quintos", boton: "🍕 Quintos (1/5)", nombre: "Círculo en quintos", descripcion: "fraccion quintos" },
+];
+
+const CATEGORIAS = [
+  { id: "letras", boton: "🔤 Letras", titulo: "Letras (A–Z)", items: LETRAS, columnas: 6 },
+  { id: "numeros", boton: "🔢 Números", titulo: "Números (0–9)", items: NUMEROS, columnas: 5 },
+  { id: "figuras", boton: "🔷 Figuras planas", titulo: "Figuras planas", items: FIGURAS, columnas: 2 },
+  { id: "simbolos", boton: "➕ Signos de matemática", titulo: "Signos de matemática", items: SIMBOLOS, columnas: 2 },
+  { id: "fracciones", boton: "🍕 Fracciones", titulo: "Fracciones", items: FRACCIONES, columnas: 2 },
+  { id: "cuerpos", boton: "🧊 Cuerpos geométricos", titulo: "Cuerpos geométricos", items: CUERPOS, columnas: 2 },
+];
+
+const TAMANOS = [3, 5, 8, 10]; // cm
+const CANTIDADES = [1, 2, 5, 10];
+
+const COLORES = [
+  { id: "rojo", boton: "🔴 Rojo", hex: "#e53935" },
+  { id: "azul", boton: "🔵 Azul", hex: "#1e88e5" },
+  { id: "verde", boton: "🟢 Verde", hex: "#43a047" },
+  { id: "amarillo", boton: "🟡 Amarillo", hex: "#fdd835" },
+  { id: "naranja", boton: "🟠 Naranja", hex: "#fb8c00" },
+  { id: "rosado", boton: "🌸 Rosado", hex: "#ec407a" },
+  { id: "morado", boton: "🟣 Morado", hex: "#8e24aa" },
+  { id: "blanco", boton: "⚪ Blanco", hex: "#f5f5f5" },
+];
+
+// Tipos de filamento. "factor" multiplica el costo del material (valores de ejemplo, ajustables).
+const FILAMENTOS = [
+  {
+    id: "pla", boton: "🌱 PLA", nombre: "PLA", factor: 1,
+    info: "El más usado. Fácil de imprimir, colores vivos y más económico. Ideal para el aula. Se ablanda con mucho calor (no dejarlo al sol dentro de un carro).",
+  },
+  {
+    id: "petg", boton: "💪 PETG", nombre: "PETG", factor: 1.2,
+    info: "Más resistente a golpes, humedad y calor. Un poco flexible, así que no se quiebra fácil. Ideal para llevar en la mochila o usar mucho. Cuesta un poco más.",
+  },
+  {
+    id: "tpu", boton: "🧸 TPU (flexible)", nombre: "TPU", factor: 1.6,
+    info: "Blandito y flexible como goma, no se rompe al doblarlo. Ideal para piezas suaves. Es más difícil de imprimir y más caro; sujeto a disponibilidad.",
+  },
+];
+
+// Asesoría: según el uso, se recomienda un filamento y se explica por qué.
+const USOS = [
+  { id: "jugar", boton: "🎲 Jugar y manipular", filamento: "pla",
+    porque: "Para jugar en el aula, el PLA es resistente, de colores vivos y el más económico." },
+  { id: "exhibir", boton: "🖼️ Decorar o exhibir", filamento: "pla",
+    porque: "Para decorar o mostrar, el PLA da el mejor acabado y los colores más bonitos." },
+  { id: "mochila", boton: "🎒 Llevar en la mochila", filamento: "petg",
+    porque: "En la mochila se golpea y se jala, y el PETG aguanta mejor los golpes sin quebrarse." },
+  { id: "blando", boton: "🤗 Que sea blandito", filamento: "tpu",
+    porque: "El TPU es flexible como goma: se puede apretar y doblar sin romperse." },
+];
+
+function buscarItem(categoriaId, itemId) {
+  const cat = CATEGORIAS.find((c) => c.id === categoriaId);
+  return cat ? cat.items.find((i) => i.id === itemId) : null;
+}
+
+module.exports = { CATEGORIAS, TAMANOS, CANTIDADES, COLORES, FILAMENTOS, USOS, buscarItem };
+
+return module.exports;})();
+var CATEGORIAS=K.CATEGORIAS,TAMANOS=K.TAMANOS,CANTIDADES=K.CANTIDADES,COLORES=K.COLORES,FILAMENTOS=K.FILAMENTOS,USOS=K.USOS;
+</script>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+const $ = (id) => document.getElementById(id);
+const ESTILOS = [
+  { id: "relieve", nombre: "1️⃣ En relieve", info: "Sobresale de una base: se siente al tocar, ideal para aprender." },
+  { id: "suelta", nombre: "2️⃣ Solo la forma", info: "Pieza suelta, para jugar, ordenar y armar." },
+  { id: "llavero", nombre: "3️⃣ Con llavero", info: "Con aro para colgar en la mochila o el cuaderno." },
+];
+const E = { cat: "letras", item: null, estilo: null, tam: null, color: null, fil: null, cant: 1, pidiendoEstilo: false };
+
+// ---------- visor 3D ----------
+const lienzo = $("lienzo");
+const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const escena = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 5000);
+escena.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.85));
+const sol = new THREE.DirectionalLight(0xffffff, 0.8); sol.position.set(1, 2, 3); escena.add(sol);
+const pivote = new THREE.Group(); escena.add(pivote);
+let malla = null, auto = true, rx = 0.55, ry = -0.5;
+
+function ajustar() {
+  const r = $("visor").getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
+}
+window.addEventListener("resize", ajustar);
+
+function mostrar(tris, hex) {
+  if (malla) { pivote.remove(malla); malla.geometry.dispose(); malla = null; }
+  if (!tris || !tris.length) { $("vacio").classList.remove("oculto"); return; }
+  $("vacio").classList.add("oculto");
+  const pos = new Float32Array(tris.length * 9);
+  tris.forEach((t, i) => t.forEach((v, k) => { pos[i * 9 + k * 3] = v[0]; pos[i * 9 + k * 3 + 1] = v[1]; pos[i * 9 + k * 3 + 2] = v[2]; }));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  g.computeBoundingBox();
+  const c = new THREE.Vector3(); g.boundingBox.getCenter(c);
+  g.translate(-c.x, -c.y, -c.z);
+  const tam = new THREE.Vector3(); g.boundingBox.getSize(tam);
+  const mayor = Math.max(tam.x, tam.y, tam.z) || 1;
+  const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide });
+  malla = new THREE.Mesh(g, mat);
+  malla.rotation.x = -Math.PI / 2; // el modelo está "de pie" en Z
+  const s = 60 / mayor; malla.scale.set(s, s, s);
+  pivote.add(malla);
+  const dist = 60 / Math.tan((cam.fov * Math.PI) / 360) * 0.62;
+  cam.position.set(0, 0, dist); cam.lookAt(0, 0, 0);
+}
+function colorear(hex) { if (malla) malla.material.color.set(hex); }
+
+let arrastre = null;
+lienzo.addEventListener("pointerdown", (e) => { arrastre = [e.clientX, e.clientY]; auto = false; lienzo.setPointerCapture(e.pointerId); });
+lienzo.addEventListener("pointermove", (e) => {
+  if (!arrastre) return;
+  ry += (e.clientX - arrastre[0]) * 0.01; rx += (e.clientY - arrastre[1]) * 0.01;
+  rx = Math.max(-1.4, Math.min(1.4, rx)); arrastre = [e.clientX, e.clientY];
+});
+lienzo.addEventListener("pointerup", () => { arrastre = null; });
+(function bucle() {
+  if (auto) ry += 0.008;
+  pivote.rotation.set(rx, ry, 0);
+  renderer.render(escena, cam);
+  requestAnimationFrame(bucle);
+})();
+
+// ---------- generar el modelo en el teléfono ----------
+function colorDe(id) { return COLORES.find((c) => c.id === id); }
+function refrescarModelo() {
+  if (!E.item) { mostrar(null); return; }
+  const piezas = G.detectarPiezas(E.item.descripcion, 60, E.estilo);
+  const tris = piezas.flatMap((p) => p.tris);
+  mostrar(tris, (colorDe(E.color) || { hex: "#1e88e5" }).hex);
+}
+
+// ---------- pantalla ----------
+function marcar(cont, sel) { [...cont.children].forEach((h, i) => h.classList.toggle("on", sel(h, i))); }
+
+function dibujarTabs() {
+  $("tabs").innerHTML = "";
+  CATEGORIAS.forEach((c) => {
+    const b = document.createElement("button");
+    b.className = "tab" + (c.id === E.cat ? " on" : ""); b.textContent = c.boton;
+    b.onclick = () => { E.cat = c.id; dibujarTabs(); dibujarItems(); };
+    $("tabs").appendChild(b);
+  });
+}
+function dibujarItems() {
+  const cat = CATEGORIAS.find((c) => c.id === E.cat);
+  const g = $("items");
+  g.style.gridTemplateColumns = `repeat(${Math.min(cat.columnas, 6)},1fr)`;
+  g.innerHTML = "";
+  cat.items.forEach((it) => {
+    const b = document.createElement("button");
+    const corto = cat.columnas >= 5;
+    b.className = "card" + (corto ? " big" : "") + (E.item && E.item.descripcion === it.descripcion ? " on" : "");
+    b.textContent = it.boton;
+    b.onclick = () => elegir({ nombre: it.nombre, descripcion: it.descripcion });
+    g.appendChild(b);
+  });
+  $("otroNum").classList.toggle("oculto", E.cat !== "numeros");
+}
+function elegir(item) {
+  E.item = item; E.estilo = null; E.pidiendoEstilo = G.admiteEstilos(item.descripcion);
+  if (E.pidiendoEstilo) E.estilo = "relieve";
+  dibujarItems(); dibujarResto(); refrescarModelo();
+  setTimeout(() => { const s = E.pidiendoEstilo ? $("secEstilo") : $("secTam"); s.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+}
+$("numOk").onclick = () => {
+  const v = $("numTxt").value.trim();
+  if (!/^\d{2,4}$/.test(v)) { alert("Escribe un número de 2 a 4 cifras, por ejemplo 77."); return; }
+  elegir({ nombre: "Número " + v, descripcion: "numero " + v });
+  $("numTxt").value = "";
+};
+
+function dibujarResto() {
+  const hay = Boolean(E.item);
+  $("secEstilo").classList.toggle("oculto", !(hay && E.pidiendoEstilo));
+  ["secTam", "secCol", "secFil", "secCant"].forEach((i) => $(i).classList.toggle("oculto", !hay));
+  // estilos
+  $("estilos").innerHTML = "";
+  ESTILOS.forEach((e) => {
+    const b = document.createElement("button");
+    b.className = "card" + (E.estilo === e.id ? " on" : "");
+    b.innerHTML = `<b>${e.nombre}</b><small>${e.info}</small>`;
+    b.onclick = () => { E.estilo = e.id; dibujarResto(); refrescarModelo(); };
+    $("estilos").appendChild(b);
+  });
+  // tamaños
+  $("tams").innerHTML = "";
+  TAMANOS.forEach((t) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (E.tam === t ? " on" : ""); b.textContent = t + " cm";
+    b.onclick = () => { E.tam = t; dibujarResto(); };
+    $("tams").appendChild(b);
+  });
+  // colores
+  $("cols").innerHTML = "";
+  COLORES.forEach((c) => {
+    const b = document.createElement("button");
+    b.className = E.color === c.id ? "on" : ""; b.style.background = c.hex;
+    b.textContent = c.boton.replace(/^\S+\s/, "");
+    b.onclick = () => { E.color = c.id; colorear(c.hex); dibujarResto(); };
+    $("cols").appendChild(b);
+  });
+  // filamentos
+  $("fils").innerHTML = "";
+  FILAMENTOS.forEach((f) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (E.fil === f.id ? " on" : ""); b.textContent = f.boton;
+    b.onclick = () => { E.fil = f.id; $("usoPorque").textContent = ""; dibujarResto(); };
+    $("fils").appendChild(b);
+  });
+  const fsel = FILAMENTOS.find((f) => f.id === E.fil);
+  $("filInfo").textContent = fsel ? fsel.info : "Toca un material para ver para qué sirve.";
+  $("usos").innerHTML = "";
+  USOS.forEach((u) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = u.boton;
+    b.onclick = () => { E.fil = u.filamento; dibujarResto(); $("usoPorque").innerHTML = "✅ Te recomendamos <b>" + FILAMENTOS.find((f) => f.id === u.filamento).nombre + "</b>. " + u.porque; };
+    $("usos").appendChild(b);
+  });
+  // cantidad
+  $("cants").innerHTML = "";
+  CANTIDADES.forEach((n) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (E.cant === n ? " on" : ""); b.textContent = n;
+    b.onclick = () => { E.cant = n; dibujarResto(); };
+    $("cants").appendChild(b);
+  });
+  $("cantVal").textContent = E.cant;
+  actualizarBoton();
+}
+$("menos").onclick = () => { E.cant = Math.max(1, E.cant - 1); dibujarResto(); };
+$("mas").onclick = () => { E.cant = Math.min(25, E.cant + 1); dibujarResto(); };
+
+function faltante() {
+  if (!E.item) return "Elige algo para empezar";
+  if (E.pidiendoEstilo && !E.estilo) return "Falta elegir el estilo";
+  if (!E.tam) return "Falta elegir el tamaño";
+  if (!E.color) return "Falta elegir el color";
+  if (!E.fil) return "Falta elegir el material";
+  return null;
+}
+function actualizarBoton() {
+  const f = faltante();
+  $("pedir").disabled = Boolean(f);
+  $("pedir").textContent = f || `✅ Pedir ${E.cant} ${E.cant === 1 ? "pieza" : "piezas"}`;
+}
+$("pedir").onclick = () => {
+  if (faltante()) return;
+  const datos = { v: 1, d: E.item.descripcion, e: E.estilo, t: E.tam, c: E.color, f: E.fil, n: E.cant };
+  if (tg && tg.sendData) tg.sendData(JSON.stringify(datos));
+  else alert("Fuera de Telegram esto no se puede enviar.\n\n" + JSON.stringify(datos));
+};
+
+ajustar(); dibujarTabs(); dibujarItems(); dibujarResto();
+
+</script>
+</body>
+</html>
